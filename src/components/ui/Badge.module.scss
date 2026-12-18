@@ -1,0 +1,44 @@
+@use 'sass:color';
+@use '../../styles/abstracts/variables' as var;
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: var.$radius-full;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.primary {
+  background-color: rgba(var.$primary-color, 0.12);
+  color: color.adjust(var.$primary-color, $lightness: -8%);
+}
+
+.success {
+  background-color: rgba(var.$success-color, 0.15);
+  color: color.adjust(var.$success-color, $lightness: -10%);
+}
+
+.warning {
+  background-color: rgba(var.$warning-color, 0.15);
+  color: color.adjust(var.$warning-color, $lightness: -20%);
+}
+
+.danger {
+  background-color: rgba(var.$danger-color, 0.1);
+  color: var.$danger-color;
+}
+
+.info {
+  background-color: rgba(var.$info-color, 0.15);
+  color: color.adjust(var.$info-color, $lightness: -10%);
+}
+
+.neutral {
+  background-color: rgba(var.$neutral-color, 0.15);
+  color: var.$text-secondary;
+}

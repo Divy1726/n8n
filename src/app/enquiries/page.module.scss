@@ -1,0 +1,88 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-5;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-4;
+  
+  @include mix.respond-to('lg') {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-3;
+  width: 100%;
+  
+  @include mix.respond-to('md') {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.searchBox {
+  flex: 1;
+  min-width: 260px;
+}
+
+.searchInput {
+  width: 100%;
+}
+
+.filterSelect {
+  min-width: 160px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tableWrapper {
+  background-color: var.$bg-surface;
+  border-radius: var.$radius-lg;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.nameCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  margin: 0;
+  font-weight: 500;
+  color: var.$text-primary;
+}
+
+.email {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var.$text-muted;
+}
+
+.actionsCell {
+  display: flex;
+  align-items: center;
+  gap: var.$space-1;
+}
+
+.actionBtn {
+  color: var.$text-secondary;
+  
+  &:hover {
+    color: var.$primary-color;
+    background-color: rgba(var.$primary-light, 0.1);
+  }
+}

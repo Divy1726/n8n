@@ -1,0 +1,98 @@
+@use '../../../styles/abstracts/variables' as var;
+@use '../../../styles/abstracts/mixins' as mix;
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-6;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: var.$space-6;
+  
+  @include mix.respond-to('md') {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  @include mix.respond-to('xl') {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.chartsRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var.$space-6;
+  
+  @include mix.respond-to('lg') {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.chartCard {
+  min-height: 400px;
+}
+
+.activityCard {
+  min-height: 400px;
+}
+
+.viewAll {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var.$primary-color;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-5;
+}
+
+.activityItem {
+  display: flex;
+  gap: var.$space-3;
+  align-items: flex-start;
+}
+
+.activityDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+  
+  &.success { background-color: var.$success-color; }
+  &.warning { background-color: var.$warning-color; }
+  &.info { background-color: var.$info-color; }
+  &.danger { background-color: var.$danger-color; }
+}
+
+.activityDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activityText {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var.$text-primary;
+  line-height: 1.4;
+  
+  strong {
+    color: var.$text-primary;
+    font-weight: 600;
+  }
+}
+
+.activityTime {
+  font-size: 0.75rem;
+  color: var.$text-muted;
+}

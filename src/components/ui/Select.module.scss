@@ -1,0 +1,76 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-2;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var.$text-primary;
+}
+
+.selectContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.select {
+  width: 100%;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var.$text-primary;
+  background-color: var.$bg-surface;
+  border: 1px solid var.$border-color;
+  border-radius: var.$radius-md;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  @include mix.transition(border-color, box-shadow);
+
+  &:focus {
+    border-color: var.$primary-light;
+    box-shadow: 0 0 0 2px rgba(84, 114, 211, 0.2);
+  }
+
+  &:disabled {
+    background-color: var.$bg-body;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+.error {
+  border-color: var.$danger-color;
+
+  &:focus {
+    border-color: var.$danger-color;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+  }
+}
+
+.iconContainer {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var.$text-muted;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.errorMessage {
+  font-size: 0.75rem;
+  color: var.$danger-color;
+  margin-top: 2px;
+}

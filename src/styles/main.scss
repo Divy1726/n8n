@@ -1,0 +1,31 @@
+@use 'abstracts/variables' as *;
+@use 'base/reset';
+@use 'base/typography';
+
+// CSS Variables export for runtime usage (if needed)
+:root {
+  --primary: #{$primary-color};
+  --primary-light: #{$primary-light};
+  --primary-dark: #{$primary-dark};
+  
+  --secondary: #{$secondary-color};
+  --secondary-light: #{$secondary-light};
+  --secondary-dark: #{$secondary-dark};
+  
+  --success: #{$success-color};
+  --info: #{$info-color};
+  --warning: #{$warning-color};
+  --danger: #{$danger-color};
+  --neutral: #{$neutral-color};
+  
+  --bg-body: #{$bg-body};
+  --bg-surface: #{$bg-surface};
+  --bg-sidebar: #{$bg-sidebar};
+  
+  --text-primary: #{$text-primary};
+  --text-secondary: #{$text-secondary};
+  --text-inverse: #{$text-inverse};
+  --text-muted: #{$text-muted};
+  
+  --border-color: #{$border-color};
+}

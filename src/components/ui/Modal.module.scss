@@ -1,0 +1,106 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.5); // var.$bg-sidebar with opacity
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Modal (Center aligned) */
+.modalContainer {
+  background-color: var.$bg-surface;
+  border-radius: var.$radius-lg;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  width: 90vw;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  
+  &.md { max-width: 500px; }
+  &.lg { max-width: 800px; }
+  &.xl { max-width: 1140px; }
+}
+
+/* Slide-over (Right aligned) */
+.slideOverContainer {
+  background-color: var.$bg-surface;
+  box-shadow: -10px 0 25px -5px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 90vw;
+  position: absolute;
+  right: 0;
+  top: 0;
+  animation: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  
+  &.md { max-width: 400px; }
+  &.lg { max-width: 600px; }
+  &.xl { max-width: 800px; }
+}
+
+.header {
+  padding: var.$space-4 var.$space-6;
+  border-bottom: 1px solid var.$border-color;
+  @include mix.flex-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var.$text-primary;
+}
+
+.closeButton {
+  color: var.$text-muted;
+  width: 32px;
+  height: 32px;
+  border-radius: var.$radius-md;
+  @include mix.flex-center;
+  @include mix.transition(background-color, color);
+  
+  &:hover {
+    background-color: var.$bg-body;
+    color: var.$text-primary;
+  }
+}
+
+.content {
+  padding: var.$space-6;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideLeft {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

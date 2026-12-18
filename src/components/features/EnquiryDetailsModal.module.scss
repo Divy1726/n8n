@@ -1,0 +1,200 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.profileSection {
+  display: flex;
+  align-items: center;
+  gap: var.$space-4;
+  margin-bottom: var.$space-6;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: var.$radius-full;
+  background-color: rgba(var.$primary-color, 0.1);
+  color: var.$primary-color;
+  @include mix.flex-center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-1;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var.$text-primary;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var.$space-2;
+  font-size: 0.875rem;
+  color: var.$text-secondary;
+}
+
+.tags {
+  display: flex;
+  gap: var.$space-2;
+  margin-top: var.$space-1;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var.$border-color;
+  margin-bottom: var.$space-5;
+}
+
+.tab {
+  padding: var.$space-3 var.$space-4;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var.$text-secondary;
+  border-bottom: 2px solid transparent;
+  @include mix.transition(color, border-color);
+  
+  &:hover {
+    color: var.$text-primary;
+  }
+  
+  &.active {
+    color: var.$primary-color;
+    border-bottom-color: var.$primary-color;
+  }
+}
+
+.tabContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Details Tab */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var.$space-5;
+}
+
+.dataGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-1;
+  
+  label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var.$text-muted;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var.$text-primary;
+    font-weight: 500;
+  }
+}
+
+/* Follow-up Tab */
+.addNoteForm {
+  display: flex;
+  gap: var.$space-3;
+  margin-bottom: var.$space-6;
+  
+  .addBtn {
+    flex-shrink: 0;
+  }
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-4;
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var.$border-color;
+  }
+}
+
+.timelineItem {
+  display: flex;
+  gap: var.$space-4;
+  position: relative;
+  z-index: 1;
+}
+
+.timelineIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var.$bg-surface;
+  border: 2px solid var.$border-color;
+  color: var.$text-muted;
+  @include mix.flex-center;
+  flex-shrink: 0;
+}
+
+.timelineContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var.$text-primary;
+}
+
+.timestamp {
+  font-size: 0.75rem;
+  color: var.$text-muted;
+}
+
+/* Demo Schedule Form */
+.demoForm {
+  display: flex;
+  flex-direction: column;
+  gap: var.$space-4;
+  background-color: rgba(var.$bg-body, 0.5);
+  padding: var.$space-5;
+  border-radius: var.$radius-md;
+  border: 1px solid var.$border-color;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var.$space-4;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var.$space-3;
+  margin-top: var.$space-2;
+}

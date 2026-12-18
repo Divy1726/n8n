@@ -1,0 +1,49 @@
+@use 'sass:list';
+@use 'sass:map';
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@mixin text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin transition($properties...) {
+  @if list.length($properties) == 0 {
+    transition: all 0.2s ease-in-out;
+  } @else {
+    $transition: ();
+    @each $prop in $properties {
+      $transition: list.append($transition, #{$prop} 0.2s ease-in-out, comma);
+    }
+    transition: $transition;
+  }
+}
+
+// Responsive Breakpoints
+$breakpoints: (
+  'sm': 640px,
+  'md': 768px,
+  'lg': 1024px,
+  'xl': 1280px,
+  '2xl': 1536px
+);
+
+@mixin respond-to($breakpoint) {
+  @if map.has-key($breakpoints, $breakpoint) {
+    @media (min-width: map.get($breakpoints, $breakpoint)) {
+      @content;
+    }
+  }
+}

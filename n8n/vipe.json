@@ -1,0 +1,676 @@
+{
+  "name": "VIBE CODER Admissions \u2022 Sheets and Gmail",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "108cc68f-3cfb-4ad2-b57a-7aed74aa0e98",
+      "webhookId": "8c2e3268-ec85-4588-adb6-0965e38c46b0",
+      "name": "Local form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vipe-demo-v2",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {
+          "allowedOrigins": "http://localhost:3000"
+        }
+      }
+    },
+    {
+      "id": "e518ae90-4f3a-4497-9499-f2accb7003b6",
+      "name": "Prepare next steps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const {event,id,course,date,time}=$input.first().json.body;\nif(!['enquiries','demos'].includes(event) || typeof id!=='string' || !course || typeof course!=='string') throw Error('Invalid submission');\nconst demo=event==='demos';\nif(demo && (!date || !time)) throw Error('Missing slot');\nconst action=demo?'Prepare demo materials':'Review enquiry and offer a demo';\nconst message=demo ? course+' \u00b7 Practice demo on '+date+' at '+time : course+' \u00b7 Next step: book a demo class.';\nreturn [{json:{ok:true,id,event,course,action,message,...(demo?{date,time}:{followUpAt:new Date(Date.now()+86400000).toISOString()})}}];"
+      }
+    },
+    {
+      "id": "1ae41afd-8b89-428c-a83b-245b37f0ec0c",
+      "name": "Student enquiry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vipe-enquiry-v2",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {
+          "allowedOrigins": "http://localhost:3000"
+        }
+      },
+      "webhookId": "3e040787-2ed2-436b-9f53-656388158a11"
+    },
+    {
+      "id": "5ce1dd40-d61e-450d-bf24-c91e32fbd57f",
+      "name": "Setup and validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Edit these three lines only. Use a private spreadsheet.\nconst spreadsheet = 'YOUR_SHEET_ID';\nconst testInbox = 'YOUR_OWN_EMAIL';\nconst live = false;\n\nconst {headers,body:b}=$input.first().json;\nif(headers.origin!=='http://localhost:3000' || headers['x-vipe-form']!=='student-v2') throw Error('Use the local student form');\nconst emailOK=s=>typeof s==='string' && s.length<=254 && /^[a-zA-Z0-9][a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/.test(s);\nif(!/^[A-Za-z0-9_-]{20,}$/.test(spreadsheet)||(!live&&!emailOK(testInbox))) throw Error('Configure sheet ID and test inbox');\nif(!b || b.event!=='enquiries' || !/^enquiry-[a-f0-9-]{36}$/.test(b.id) || typeof b.name!=='string' || !b.name.trim() || b.name.length>100 || /^[=+@-]/.test(b.name.trim()) || /[\\x00-\\x1f<>]/.test(b.name) || !emailOK(b.email) || !/^\\+?\\d{7,15}$/.test(b.contact) || !['Data Science','Web Dev','UI/UX','Cloud Computing','Cyber Security','AI/ML','Product Engineering'].includes(b.course)) throw Error('Invalid enquiry');\nconst d=new Date(b.createdAt);\nif(!Number.isFinite(+d)) throw Error('Invalid timestamp');\nconst row={EnquiryID:b.id,CreatedUTC:d.toISOString(),Student:b.name.trim(),Email:b.email,Phone:b.contact,Course:b.course,Source:'Student form',FollowUpUTC:new Date(+d+86400000).toISOString(),Mode:live?'LIVE':'TEST',MailStatus:'SENDING',SentUTC:'',GmailID:''};\nreturn [{json:{row,spreadsheet,to:live?b.email:testInbox}}];"
+      }
+    },
+    {
+      "id": "4a49e3d4-e95a-499e-b044-c475b913880f",
+      "name": "Find ID",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        500,
+        400
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Setup and validate').first().json.spreadsheet }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enquiries"
+        },
+        "operation": "read",
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "EnquiryID",
+              "lookupValue": "={{ $json.row.EnquiryID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bda1a7ff-3218-4629-b625-37aae45a2fb7",
+      "name": "Check prior send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const config=$('Setup and validate').first().json;\nconst found=$input.all().map(i=>i.json).filter(r=>r.EnquiryID);\nconst row=config.row;\nconst old=found[0];\nconst mismatch=found.length>1 || (old && ['EnquiryID','Student','Email','Course','Mode','CreatedUTC'].some(k=>old[k]!==row[k]));\nconst send=!old || (!mismatch && old.MailStatus==='RETRY');\nconst sent=!!old && !mismatch && old.MailStatus==='SENT';\nreturn [{json:{...config,send,sent}}];"
+      }
+    },
+    {
+      "id": "f87d150b-36bf-4c61-b727-cc63a50f22a1",
+      "name": "Safe to send",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "45aab150-450c-4db2-a34c-3a771f523a4e",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a6c30751-b1ec-4cea-9d4f-38e342749a83",
+      "name": "Save before sending",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1250,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Setup and validate').first().json.spreadsheet }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enquiries"
+        },
+        "operation": "appendOrUpdate",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "EnquiryID"
+          ],
+          "value": {
+            "EnquiryID": "={{ $json.row.EnquiryID }}",
+            "CreatedUTC": "={{ $json.row.CreatedUTC }}",
+            "Student": "={{ $json.row.Student }}",
+            "Email": "={{ $json.row.Email }}",
+            "Phone": "={{ $json.row.Phone }}",
+            "Course": "={{ $json.row.Course }}",
+            "Source": "={{ $json.row.Source }}",
+            "FollowUpUTC": "={{ $json.row.FollowUpUTC }}",
+            "Mode": "={{ $json.row.Mode }}",
+            "MailStatus": "={{ $json.row.MailStatus }}",
+            "SentUTC": "={{ $json.row.SentUTC }}",
+            "GmailID": "={{ $json.row.GmailID }}"
+          },
+          "schema": [
+            {
+              "id": "EnquiryID",
+              "displayName": "EnquiryID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CreatedUTC",
+              "displayName": "CreatedUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Student",
+              "displayName": "Student",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FollowUpUTC",
+              "displayName": "FollowUpUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mode",
+              "displayName": "Mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MailStatus",
+              "displayName": "MailStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SentUTC",
+              "displayName": "SentUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GmailID",
+              "displayName": "GmailID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      }
+    },
+    {
+      "id": "b2b5f988-5c69-4e26-ad8b-93717fbd1250",
+      "name": "Compose confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const {row:r,to}=$('Setup and validate').first().json;\nconst esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nconst subject=(r.Mode==='TEST'?'[TEST] ':'')+'Enquiry received | '+r.Course+' | VIBE CODER';\nconst html='<div style=\"background:#f1f5fa;padding:24px;font:16px/1.6 Arial;color:#16304a\"><div style=\"max-width:540px;margin:auto;background:white;border-radius:14px;overflow:hidden\"><div style=\"background:#142843;color:white;padding:20px 28px;font-weight:bold;letter-spacing:2px\">VIBE CODER</div><div style=\"padding:28px\"><h2>Thanks for your enquiry, '+esc(r.Student)+'!</h2><p>We received your interest in <strong>'+esc(r.Course)+'</strong>.</p><p>To request a demo, reply to this email with the days and times that work for you. Please include your time zone.</p><p style=\"padding:14px;background:#eff6ff;overflow-wrap:anywhere;font-size:13px\">Enquiry reference<br>'+r.EnquiryID+'</p><p>VIBE CODER Admissions</p><small>If you did not submit this enquiry, you can ignore this email.</small></div></div></div>';\nreturn [{json:{to,subject,html}}];"
+      }
+    },
+    {
+      "id": "2d8320dd-2ce9-42e1-a422-13ed9f4a20b3",
+      "name": "Email student",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1750,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "b38a3ee2-59d4-490f-9de3-06e6fbb8b35c",
+      "name": "Capture receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const id=$input.first().json.id;\nif(!id || typeof id!=='string') throw Error('Check Gmail Sent before another attempt');\nreturn [{json:{row:{...$('Setup and validate').first().json.row,MailStatus:'SENT',SentUTC:new Date().toISOString(),GmailID:id}}}];"
+      }
+    },
+    {
+      "id": "e615f1bd-6ea1-40fb-9887-f4826fb87c60",
+      "name": "Record sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2250,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Setup and validate').first().json.spreadsheet }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enquiries"
+        },
+        "operation": "appendOrUpdate",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "EnquiryID"
+          ],
+          "value": {
+            "EnquiryID": "={{ $json.row.EnquiryID }}",
+            "CreatedUTC": "={{ $json.row.CreatedUTC }}",
+            "Student": "={{ $json.row.Student }}",
+            "Email": "={{ $json.row.Email }}",
+            "Phone": "={{ $json.row.Phone }}",
+            "Course": "={{ $json.row.Course }}",
+            "Source": "={{ $json.row.Source }}",
+            "FollowUpUTC": "={{ $json.row.FollowUpUTC }}",
+            "Mode": "={{ $json.row.Mode }}",
+            "MailStatus": "={{ $json.row.MailStatus }}",
+            "SentUTC": "={{ $json.row.SentUTC }}",
+            "GmailID": "={{ $json.row.GmailID }}"
+          },
+          "schema": [
+            {
+              "id": "EnquiryID",
+              "displayName": "EnquiryID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CreatedUTC",
+              "displayName": "CreatedUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Student",
+              "displayName": "Student",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FollowUpUTC",
+              "displayName": "FollowUpUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mode",
+              "displayName": "Mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MailStatus",
+              "displayName": "MailStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SentUTC",
+              "displayName": "SentUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GmailID",
+              "displayName": "GmailID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      }
+    },
+    {
+      "id": "be9348ec-218c-478a-a025-3ef6ae58aa7e",
+      "name": "Confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2500,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Setup and validate').first().json.row;\nreturn [{json:{id:r.EnquiryID,ok:true,message:r.Mode==='TEST'?'Sheet saved. Test email sent to the configured inbox.':'Sheet saved. Gmail accepted the confirmation.'}}];"
+      }
+    },
+    {
+      "id": "3d4471e2-954d-4d3d-8c7d-1d44f9696b4e",
+      "name": "Already processed or review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1250,
+        560
+      ],
+      "parameters": {
+        "jsCode": "if(!$input.first().json.sent) return [{json:{id:$('Setup and validate').first().json.row.EnquiryID,ok:false,review:true,message:'Check the sheet and Gmail Sent before retrying.'}}];\nconst r=$('Setup and validate').first().json.row;\nreturn [{json:{id:r.EnquiryID,ok:true,message:r.Mode==='TEST'?'Sheet saved. Test email sent to the configured inbox.':'Sheet saved. Gmail accepted the confirmation.'}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Local form": {
+      "main": [
+        [
+          {
+            "node": "Prepare next steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Student enquiry": {
+      "main": [
+        [
+          {
+            "node": "Setup and validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup and validate": {
+      "main": [
+        [
+          {
+            "node": "Find ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find ID": {
+      "main": [
+        [
+          {
+            "node": "Check prior send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check prior send": {
+      "main": [
+        [
+          {
+            "node": "Safe to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe to send": {
+      "main": [
+        [
+          {
+            "node": "Save before sending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already processed or review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save before sending": {
+      "main": [
+        [
+          {
+            "node": "Compose confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose confirmation": {
+      "main": [
+        [
+          {
+            "node": "Email student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email student": {
+      "main": [
+        [
+          {
+            "node": "Capture receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture receipt": {
+      "main": [
+        [
+          {
+            "node": "Record sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record sent": {
+      "main": [
+        [
+          {
+            "node": "Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

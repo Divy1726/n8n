@@ -1,0 +1,58 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.tableContainer {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var.$bg-surface;
+  border: 1px solid var.$border-color;
+  border-radius: var.$radius-lg;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem; // High density text
+}
+
+.th {
+  padding: var.$space-3 var.$space-4;
+  background-color: var.$bg-body;
+  color: var.$text-secondary;
+  font-weight: 600;
+  border-bottom: 1px solid var.$border-color;
+  white-space: nowrap;
+}
+
+.td {
+  padding: var.$space-3 var.$space-4;
+  border-bottom: 1px solid var.$border-color;
+  color: var.$text-primary;
+  vertical-align: middle;
+}
+
+.tr {
+  background-color: var.$bg-surface;
+  @include mix.transition(background-color);
+
+  &:last-child .td {
+    border-bottom: none;
+  }
+}
+
+.clickable {
+  cursor: pointer;
+  
+  &:hover {
+    background-color: rgba(var.$primary-light, 0.05);
+  }
+}
+
+.emptyState {
+  padding: var.$space-8;
+  text-align: center;
+  color: var.$text-muted;
+  font-style: italic;
+}

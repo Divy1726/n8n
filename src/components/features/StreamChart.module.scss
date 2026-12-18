@@ -1,0 +1,11 @@
+@use '../../styles/abstracts/variables' as var;
+
+.chartContainer {
+  width: 100%;
+  height: 300px;
+  background-color: var.$bg-surface;
+  
+  :global(.recharts-tooltip-cursor) {
+    fill: var.$bg-body !important;
+  }
+}

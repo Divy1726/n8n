@@ -1,0 +1,92 @@
+@use '../../styles/abstracts/variables' as var;
+@use '../../styles/abstracts/mixins' as mix;
+
+.card {
+  background-color: var.$bg-surface;
+  border-radius: var.$radius-lg;
+  border: 1px solid var.$border-color;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  padding: var.$space-4 var.$space-5;
+  border-bottom: 1px solid var.$border-color;
+  @include mix.flex-between;
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var.$text-primary;
+}
+
+.content {
+  padding: var.$space-5;
+  flex: 1;
+}
+
+/* Stat Card */
+.statCard {
+  .content {
+    padding: var.$space-6;
+  }
+}
+
+.statContent {
+  @include mix.flex-between;
+  align-items: flex-start;
+}
+
+.statInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.statTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var.$text-secondary;
+  margin: 0 0 var.$space-2 0;
+}
+
+.statValue {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var.$text-primary;
+  margin: 0 0 var.$space-2 0;
+  line-height: 1.1;
+}
+
+.statTrend {
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  
+  &.trendUp {
+    color: var.$success-color;
+  }
+  
+  &.trendDown {
+    color: var.$danger-color;
+  }
+}
+
+.statIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: var.$radius-md;
+  background-color: rgba(var.$primary-light, 0.1);
+  color: var.$primary-color;
+  @include mix.flex-center;
+  
+  html[class~="dark"] & {
+    background-color: rgba(var.$primary-dark, 0.2);
+  }
+}
