@@ -2,6 +2,16 @@ import type { Enquiry, DemoSchedule } from '@/types';
 
 export const endpoint = 'http://localhost:5678/webhook/vipe-enquiry-v2';
 const demoEndpoint = 'http://localhost:5678/webhook/vipe-demo-v2';
+const statusEndpoint = 'http://localhost:5678/webhook/vipe-status-v2';
+
+type AutomationEvent = 'enquiries' | 'demos' | 'status';
+
+const endpoints: Record<AutomationEvent, string> = {
+  enquiries: endpoint,
+  demos: demoEndpoint,
+  status: statusEndpoint,
+};
+
 const prefix = 'vipe:v2:pending:';
 export const notice = 'vipe:delivery';
 const busy = new Set<string>();
@@ -16,11 +26,14 @@ async function send(key:string){
   if(!body) return;
   try{
     const payload=JSON.parse(body);
-    const student=payload.event==='enquiries';
+    const ev = payload.event as AutomationEvent;
+    const student = ev === 'enquiries';
     const headers:Record<string,string>={'Content-Type':'application/json'};
     if(student) headers['X-Vipe-Form']='student-v2';
+    else if(ev === 'status') headers['X-Vipe-Form']='admin-v2';
     report(student?'Saved locally. Contacting Google through n8n…':'Contacting n8n…');
-    const response=await fetch(student?endpoint:demoEndpoint,{method:'POST',headers,
+    const target = endpoints[ev] ?? demoEndpoint;
+    const response=await fetch(target,{method:'POST',headers,
       body,signal:AbortSignal.timeout(60000),credentials:'omit',redirect:'error'});
     if(!response.ok) throw Error();
     const reply=await response.json();
@@ -43,15 +56,37 @@ async function deliver(key:string){
   }finally{busy.delete(key);}
 }
 
-export function queueAutomation(event:'enquiries'|'demos',item:Enquiry|DemoSchedule){
-  const key=prefix+item.id;
-  const fields='date' in item ? {date:item.date,time:item.time} :
-    {name:item.name,email:item.email,contact:item.contact,createdAt:item.createdAt};
-  localStorage.setItem(key,JSON.stringify({event,id:item.id,course:item.courseInterest,...fields}));
+export function queueAutomation(event:AutomationEvent,item:Enquiry|DemoSchedule){
+  const key=prefix+(event==='status'?'status:':'')+item.id;
+  const fields='date' in item
+    ? {
+        date:item.date,
+        time:item.time,
+        studentName:item.studentName,
+        contact:item.contact,
+        counselorName:item.counselorName,
+        mode:item.mode,
+        meetingLink:item.meetingLink,
+        status:item.status,
+        createdAt:item.createdAt,
+      }
+    : event==='status'
+      ? {
+          status:item.status,
+          name:item.name,
+          email:item.email,
+          contact:item.contact,
+          source:item.source,
+          counselorName:item.counselorName,
+          createdAt:item.createdAt,
+        }
+      : {name:item.name,email:item.email,contact:item.contact,createdAt:item.createdAt};
+  localStorage.setItem(key,JSON.stringify({event,id:item.id,course:item.courseInterest||('stream' in item?item.stream:''),...fields}));
   return deliver(key);
 }
 export function cancelPending(id:string){
   localStorage.removeItem(prefix+id);
+  localStorage.removeItem(prefix+'status:'+id);
   report('Pending retries cancelled. Check Google separately for any completed delivery.');
 }
 export async function retryPending(){

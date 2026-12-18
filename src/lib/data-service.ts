@@ -153,10 +153,13 @@ export const subscribeUsers = (onData: (items: AppUser[]) => void) =>
 export async function createEnquiry(item: Enquiry, studentSubmission = false) {
   await createCollectionItem('enquiries', item);
   if(studentSubmission) await queueAutomation('enquiries', item);
+  else queueAutomation('status', item);
 }
 
 export async function updateEnquiry(id: string, partial: Partial<Enquiry>) {
   await updateCollectionItem('enquiries', id, partial);
+  const updated = readLocalCollection('enquiries').find((item) => item.id === id);
+  if (updated) queueAutomation('status', updated);
 }
 
 export async function deleteEnquiry(id: string) {
